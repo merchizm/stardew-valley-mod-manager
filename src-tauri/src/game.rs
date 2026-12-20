@@ -17,6 +17,32 @@ fn expand_path(path: &str) -> PathBuf {
     }
 }
 
+pub fn inspect_game_path(path: &Path) -> Result<GameInfo, Box<dyn std::error::Error>> {
+    if !path.exists() || !path.is_dir() {
+        return Err("Selected game directory does not exist".into());
+    }
+
+    let smapi_candidates: Vec<PathBuf> = if cfg!(target_os = "windows") {
+        vec![path.join("StardewModdingAPI.exe")]
+    } else if cfg!(target_os = "macos") {
+        vec![
+            path.join("Contents").join("MacOS").join("StardewModdingAPI"),
+            path.join("StardewModdingAPI"),
+        ]
+    } else {
+        vec![path.join("StardewModdingAPI")]
+    };
+
+    let found_smapi = smapi_candidates.into_iter().find(|p| p.exists());
+    let has_smapi = found_smapi.is_some();
+
+    Ok(GameInfo {
+        game_path: path.to_string_lossy().to_string(),
+        smapi_path: found_smapi.map(|p| p.to_string_lossy().to_string()),
+        has_smapi,
+    })
+}
+
 pub async fn find_steam_game_path() -> Result<GameInfo, Box<dyn std::error::Error>> {
     let possible_paths = if cfg!(target_os = "windows") {
         vec![
@@ -43,25 +69,8 @@ pub async fn find_steam_game_path() -> Result<GameInfo, Box<dyn std::error::Erro
 
     for game_path in possible_paths {
         let path = expand_path(game_path);
-        if path.exists() {
-            let smapi_executable = if cfg!(target_os = "windows") {
-                "StardewModdingAPI.exe"
-            } else {
-                "StardewModdingAPI"
-            };
-            
-            let smapi_path = path.join(smapi_executable);
-            let has_smapi = smapi_path.exists();
-            
-            return Ok(GameInfo {
-                game_path: path.to_string_lossy().to_string(),
-                smapi_path: if has_smapi {
-                    Some(smapi_path.to_string_lossy().to_string())
-                } else {
-                    None
-                },
-                has_smapi,
-            });
+        if let Ok(info) = inspect_game_path(&path) {
+            return Ok(info);
         }
     }
 
@@ -148,6 +157,63 @@ pub async fn start_game(game_info: &GameInfo, window: &WebviewWindow) -> Result<
     }
 }
 
+pub async fn start_vanilla_game(game_info: &GameInfo, window: &WebviewWindow) -> Result<bool, Box<dyn std::error::Error>> {
+    let base_path = Path::new(&game_info.game_path);
+    let vanilla_candidates: Vec<PathBuf> = if cfg!(target_os = "windows") {
+        vec![
+            base_path.join("Stardew Valley.exe"),
+            base_path.join("StardewValley.exe"),
+        ]
+    } else if cfg!(target_os = "macos") {
+        vec![
+            base_path.join("Contents").join("MacOS").join("StardewValley"),
+            base_path.join("StardewValley"),
+        ]
+    } else {
+        vec![
+            base_path.join("StardewValley"),
+            base_path.join("Stardew Valley"),
+        ]
+    };
+
+    let Some(vanilla_exe) = vanilla_candidates.into_iter().find(|p| p.exists()) else {
+        let _ = window.emit("game-start-result", serde_json::json!({
+            "success": false,
+            "message": "Game start error",
+            "error": "Vanilla Stardew Valley executable not found"
+        }));
+        return Ok(false);
+    };
+
+    match Command::new(&vanilla_exe)
+        .current_dir(&game_info.game_path)
+        .spawn()
+    {
+        Ok(_) => {
+            let _ = window.emit("game-start-result", serde_json::json!({
+                "success": true,
+                "message": "Vanilla game started successfully"
+            }));
+
+            let window_clone = window.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(tokio::time::Duration::from_millis(1500)).await;
+                let _ = window_clone.minimize();
+            });
+
+            Ok(true)
+        }
+        Err(e) => {
+            let _ = window.emit("game-start-result", serde_json::json!({
+                "success": false,
+                "message": "Game start error",
+                "error": format!("Failed to start vanilla game: {}", e)
+            }));
+            Ok(false)
+        }
+    }
+}
+
 pub async fn check_game_running() -> Result<bool, Box<dyn std::error::Error>> {
     #[cfg(target_os = "windows")]
     {
@@ -171,7 +237,13 @@ pub async fn check_game_running() -> Result<bool, Box<dyn std::error::Error>> {
 
 pub async fn open_folder(folder_type: &str, game_path: &str) -> Result<bool, Box<dyn std::error::Error>> {
     let folder_path = match folder_type {
-        "mods" => PathBuf::from(game_path).join("Mods"),
+        "mods" => {
+            let path = PathBuf::from(game_path).join("Mods");
+            if !path.exists() {
+                fs::create_dir_all(&path).await?;
+            }
+            path
+        }
         "deactivated" => {
             let path = PathBuf::from(game_path).join("DeactivatedMods");
             // Create directory if it doesn't exist
@@ -180,6 +252,7 @@ pub async fn open_folder(folder_type: &str, game_path: &str) -> Result<bool, Box
             }
             path
         }
+        "game" => PathBuf::from(game_path),
         _ => return Err("Invalid folder type".into()),
     };
 

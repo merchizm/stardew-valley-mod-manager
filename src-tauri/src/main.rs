@@ -9,6 +9,7 @@ use tokio::sync::Mutex;
 mod commands;
 mod game;
 mod mods;
+mod profiles;
 mod settings;
 mod translations;
 
@@ -16,6 +17,8 @@ mod translations;
 pub struct AppSettings {
     pub language: String,
     pub theme: String,
+    #[serde(default)]
+    pub game_path: Option<String>,
 }
 
 impl Default for AppSettings {
@@ -23,6 +26,7 @@ impl Default for AppSettings {
         Self {
             language: "tr".to_string(),
             theme: "default".to_string(),
+            game_path: None,
         }
     }
 }
@@ -57,6 +61,7 @@ pub struct AppState {
     pub settings: Mutex<AppSettings>,
     pub translations: Mutex<HashMap<String, serde_json::Value>>,
     pub game_info: Mutex<Option<GameInfo>>,
+    pub profiles: Mutex<profiles::ProfilesData>,
 }
 
 fn main() {
@@ -66,13 +71,16 @@ fn main() {
             settings: Mutex::new(AppSettings::default()),
             translations: Mutex::new(HashMap::new()),
             game_info: Mutex::new(None),
+            profiles: Mutex::new(profiles::ProfilesData::default()),
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_game_path,
+            commands::browse_game_path,
             commands::scan_mods,
             commands::toggle_mod,
             commands::delete_mod,
             commands::start_game,
+            commands::start_vanilla_game,
             commands::open_folder,
             commands::check_game_status,
             commands::change_language,
@@ -80,7 +88,13 @@ fn main() {
             commands::change_theme,
             commands::get_theme,
             commands::load_settings,
-            commands::save_settings
+            commands::save_settings,
+            commands::get_profiles,
+            commands::create_profile,
+            commands::update_profile,
+            commands::activate_profile,
+            commands::duplicate_profile,
+            commands::delete_profile
         ])
         .setup(|app| {
             let handle = app.handle();
@@ -218,22 +232,54 @@ fn create_menu(app_handle: &AppHandle) -> Result<Menu<tauri::Wry>, Box<dyn std::
 async fn initialize_app(app_handle: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let state: State<AppState> = app_handle.state();
     
-    // Load settings
-    let settings = settings::load_app_settings(app_handle).await?;
-    *state.settings.lock().await = settings.clone();
-    
-    // Load translations
-    translations::load_translations_for_language(&settings.language, app_handle, &state).await?;
-    
-    // Find game path
-    match game::find_steam_game_path().await {
-        Ok(game_info) => {
-            eprintln!("Found game at: {}", game_info.game_path);
-            eprintln!("SMAPI installed: {}", game_info.has_smapi);
-            *state.game_info.lock().await = Some(game_info);
+    // Load settings (fall back to defaults if reading fails)
+    let settings = match settings::load_app_settings(app_handle).await {
+        Ok(s) => {
+            *state.settings.lock().await = s.clone();
+            s
         }
         Err(e) => {
-            eprintln!("Failed to find game path: {}", e);
+            eprintln!("Warning: Failed to load settings, using defaults: {}", e);
+            AppSettings::default()
+        }
+    };
+    
+    // Load translations (log error without aborting game path detection)
+    if let Err(e) = translations::load_translations_for_language(&settings.language, app_handle, &state).await {
+        eprintln!("Warning: Failed to load translations for '{}': {}", settings.language, e);
+    }
+    
+    // Find game path (prefer user-configured path from settings if valid)
+    let detected_game = if let Some(ref custom_path) = settings.game_path {
+        match game::inspect_game_path(std::path::Path::new(custom_path)) {
+            Ok(info) => Some(info),
+            Err(e) => {
+                eprintln!("Saved game path '{}' is invalid ({}), falling back to auto-detect", custom_path, e);
+                game::find_steam_game_path().await.ok()
+            }
+        }
+    } else {
+        game::find_steam_game_path().await.ok()
+    };
+
+    let game_path_opt = if let Some(game_info) = detected_game {
+        eprintln!("Found game at: {}", game_info.game_path);
+        eprintln!("SMAPI installed: {}", game_info.has_smapi);
+        let gp = game_info.game_path.clone();
+        *state.game_info.lock().await = Some(game_info);
+        Some(gp)
+    } else {
+        eprintln!("Failed to find game path automatically");
+        None
+    };
+
+    // Load profiles
+    match profiles::load_profiles_data(app_handle, &settings.language, game_path_opt.as_deref()).await {
+        Ok(profiles_data) => {
+            *state.profiles.lock().await = profiles_data;
+        }
+        Err(e) => {
+            eprintln!("Warning: Failed to load profiles, using defaults: {}", e);
         }
     }
     

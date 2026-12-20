@@ -1,4 +1,4 @@
-use crate::{AppSettings, AppState};
+use crate::AppState;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -37,30 +37,43 @@ pub async fn load_translations_for_language(
     app_handle: &AppHandle,
     state: &tauri::State<'_, AppState>,
 ) -> anyhow::Result<()> {
-    // resources/translations/<lang>.json
-    let mut p: PathBuf = app_handle
+    let filename = format!("{language}.json");
+
+    // 1. Try bundled resource directory (production builds)
+    let resource_path = app_handle
         .path()
-        .resolve("translations", BaseDirectory::Resource)?;
-    p.push(format!("{language}.json"));
+        .resolve(format!("translations/{filename}"), BaseDirectory::Resource)
+        .ok();
 
-    eprintln!("Attempting to load translations from: {}", p.display());
+    // 2. Fallback to Cargo manifest translations directory (tauri dev mode)
+    let dev_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("translations")
+        .join(&filename);
 
-    let json_str = fs::read_to_string(&p).await?;
+    let json_str = if let Some(ref p) = resource_path {
+        if fs::try_exists(p).await.unwrap_or(false) {
+            eprintln!("Loading translations from resource path: {}", p.display());
+            fs::read_to_string(p).await?
+        } else if fs::try_exists(&dev_path).await.unwrap_or(false) {
+            eprintln!("Loading translations from dev path: {}", dev_path.display());
+            fs::read_to_string(&dev_path).await?
+        } else {
+            anyhow::bail!("Translation file not found in resource or dev path: {}", filename);
+        }
+    } else if fs::try_exists(&dev_path).await.unwrap_or(false) {
+        eprintln!("Loading translations from dev path: {}", dev_path.display());
+        fs::read_to_string(&dev_path).await?
+    } else {
+        anyhow::bail!("Translation file not found: {}", filename);
+    };
+
     let root: Value = serde_json::from_str(&json_str)?;
 
     // Dot-notation ile düzleştir
     let mut flat: HashMap<String, Value> = HashMap::new();
     flatten_json(&root, "", &mut flat);
 
-    eprintln!("Loaded {} translation keys", flat.len());
-    
-    // Debug: print first 10 keys
-    let first_keys: Vec<&String> = flat.keys().take(10).collect();
-    eprintln!("First 10 keys: {:?}", first_keys);
-    
-    // Check specific keys
-    eprintln!("app.header exists: {}", flat.contains_key("app.header"));
-    eprintln!("mods.refresh exists: {}", flat.contains_key("mods.refresh"));
+    eprintln!("Loaded {} translation keys for '{}'", flat.len(), language);
 
     // AppState içindeki HashMap<String, Value>'ya yaz
     {

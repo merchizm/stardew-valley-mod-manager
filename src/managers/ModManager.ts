@@ -6,6 +6,7 @@ export class ModManager {
   private activeFilter = 'all';
   private t: (key: string) => string = (key) => key; // Will be injected
   private onModDetailsClick?: (mod: ModInfo) => void;
+  private onModListUpdated?: (mods: ModList) => void;
   
   constructor(translationFunction?: (key: string) => string) {
     if (translationFunction) {
@@ -23,6 +24,10 @@ export class ModManager {
   
   setOnModDetailsClick(callback: (mod: ModInfo) => void) {
     this.onModDetailsClick = callback;
+  }
+  
+  setOnModListUpdated(callback: (mods: ModList) => void) {
+    this.onModListUpdated = callback;
   }
   
   getCachedModList(): ModList | null {
@@ -48,6 +53,9 @@ export class ModManager {
       
       this.renderModCategories(mods);
       this.updateModCounts(mods);
+      if (this.onModListUpdated) {
+        this.onModListUpdated(mods);
+      }
       
     } catch (error) {
       console.error('Error updating mod list:', error);

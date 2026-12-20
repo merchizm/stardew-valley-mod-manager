@@ -6,12 +6,13 @@ A modern, pixel-art styled desktop application for managing Stardew Valley mods,
 
 ## ✨ Features
 
-- **🎮 Game Integration**: Auto-detects Stardew Valley installation
-- **📦 Mod Management**: Install, activate, deactivate, and delete mods
-- **🔍 SMAPI Support**: Automatically detects and works with SMAPI
+- **🎮 Game Integration**: Auto-detects Steam Stardew Valley installation or allows manual folder selection
+- **📦 Mod Management**: Scan, activate, deactivate, and safely delete mods (recoverable via temp trash)
+- **👤 Profile & Modpack System**: Create, edit, duplicate, and switch between multiple modpack configurations with one click
+- **🔍 SMAPI & Vanilla Launch**: Launch modded Stardew Valley via SMAPI or play Vanilla directly from the dashboard
 - **🎨 Multiple Themes**: Choose from 4 pixel-art themes (Default, Barbie, Dark, Minecraft)
-- **🌍 Multilingual**: Support for English and Turkish
-- **⚡ Fast & Secure**: Built with Rust backend for performance and security
+- **🌍 Multilingual**: Instant switching between English and Turkish
+- **⚡ Fast & Secure**: Built with Tauri v2 and a Rust backend for low memory usage and security
 - **🖥️ Cross-Platform**: Works on Windows, macOS, and Linux
 
 ## 🚀 Installation
@@ -34,9 +35,9 @@ A modern, pixel-art styled desktop application for managing Stardew Valley mods,
 
 ### First Launch
 
-1. **Game Detection**: The app automatically detects your Stardew Valley installation
+1. **Game Detection**: The app automatically detects your Stardew Valley installation (or you can manually select a custom game folder in **Settings → Browse**)
 2. **SMAPI Check**: Verifies if SMAPI is installed and properly configured
-3. **Mod Scanning**: Automatically scans for existing mods in your Mods folder
+3. **Mod & Profile Sync**: Automatically scans existing mods in `Mods/` and `DeactivatedMods/` and syncs your active profile
 
 ### Managing Mods
 
@@ -75,27 +76,32 @@ A modern, pixel-art styled desktop application for managing Stardew Valley mods,
 - Quick launch buttons
 
 #### 📦 Mods
-- Complete mod management interface
-- Filter mods by status: All, Enabled, Disabled
-- Sort and search functionality
-- Bulk operations
+- Complete mod management interface (`Active`, `Deactivated`, and `Invalid` categories)
+- Filter mods by status: All, Enabled, Disabled, With Conflicts
+- Resilient `manifest.json` parser (handles BOM, comments, and trailing commas)
+
+#### 👤 Profiles
+- Create multiple profiles for different modpacks (e.g., *Co-op*, *Expansion Pack*, *Aesthetic*)
+- **Set Active**: Automatically moves enabled mods for that profile to `Mods/` and moves the rest to `DeactivatedMods/`
+- **Edit, Duplicate & Delete**: Customize profile name, description, and per-profile mod selection, or clone existing profiles
+- Persistent storage across restarts and automatic sync when toggling mods in the **Mods** tab
 
 #### ⚠️ Conflicts
-- Detect mod conflicts and compatibility issues
-- Resolution suggestions
-- Load order management
+- Conflict overview section *(automatic conflict detection is currently in progress)*
 
 #### ⚙️ Settings
-- Change language (English/Turkish)
-- Switch themes
-- Configure game paths
-- **Profile management** (🚧 Work in Progress)
+- Change language (English/Turkish) without restarting
+- Switch between 4 pixel-art themes
+- Browse and persist a custom Stardew Valley installation folder
+
+#### ℹ️ About
+- Project overview, tech stack, developer info, and license credits
 
 ### Game Launch
 
-- **Play with Mods**: Launches game through SMAPI with all active mods
-- **Play Vanilla**: Launches the base game without mods
-- **Open Folders**: Quick access to Mods and game directories
+- **Play Game**: Launches Stardew Valley through SMAPI with your active profile's mods
+- **Play Vanilla**: Launches the base `Stardew Valley` executable without SMAPI/mods
+- **Open Mods Folder**: Quick access to your `Mods` directory
 
 ## 🎨 Themes
 
@@ -119,38 +125,39 @@ Language can be changed in Settings. The interface updates immediately without r
 
 ```bash
 # Prerequisites
-# - Node.js 16+
-# - Rust
-# - Tauri CLI
+# - Node.js 18+
+# - Rust (stable toolchain)
+# - Platform C++ build tools (e.g., MSVC Build Tools on Windows)
 
 # Clone repository
-git clone https://github.com/your-username/stardew-valley-mod-manager
+git clone https://github.com/merchizm/stardew-valley-mod-manager
 cd stardew-valley-mod-manager
 
 # Install dependencies
 npm install
 
 # Development mode
-npm run tauri dev
+npm run tauri:dev
 
 # Build for production
-npm run tauri build
+npm run tauri:build
 ```
 
 ### Tech Stack
 
 - **Frontend**: TypeScript, Vite, HTML5, CSS3
-- **Backend**: Rust, Tauri
-- **UI**: Custom pixel-art CSS framework
+- **Backend**: Rust, Tauri v2
+- **UI**: Custom pixel-art CSS theme system
 - **Icons**: Custom pixel-art icon set
 
 ## 🚧 Known Issues & Roadmap
 
 ### Work in Progress
-- **👤 Profile System**: Save and switch between different mod configurations
+- **⚠️ Conflict Detection**: Automatic mod compatibility and file-conflict resolution
 
-### Maybe in the Feature
-- **🔄 Auto-Updates**: Automatic mod updates from Nexus Mods
+### Future Plans
+- **📤 Profile Import / Export**: Share modpack profile lists (`.json`) with friends
+- **🔄 Auto-Updates**: Automatic mod update checks from Nexus Mods
 - **🔗 Mod Store Integration**: Browse and install mods directly from the app
 
 ## 📋 System Requirements

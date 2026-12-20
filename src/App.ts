@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { openUrl } from "@tauri-apps/plugin-opener";
 
 import {
   NavigationManager,
@@ -8,12 +9,13 @@ import {
   GameStatusManager,
   FilterManager,
   ModManager,
-  ModDrawer
+  ModDrawer,
+  ProfileManager
 } from './managers';
 
 import type { LanguageResponse, ThemeResponse } from './types';
 import { t, setTranslations, updateUITexts } from './utils/translation';
-import { startGame } from './utils/gameActions';
+import { startGame, startVanillaGame } from './utils/gameActions';
 
 // Main Application
 export class App {
@@ -24,6 +26,7 @@ export class App {
   public filterManager: FilterManager;
   public modManager: ModManager;
   public modDrawer: ModDrawer;
+  public profileManager: ProfileManager;
   
   private currentLanguage = 'tr';
   private currentTheme = 'default';
@@ -32,6 +35,7 @@ export class App {
     // Initialize all managers
     this.modManager = new ModManager(t);
     this.modDrawer = new ModDrawer();
+    this.profileManager = new ProfileManager(t);
     this.navigation = new NavigationManager();
     this.themeManager = new ThemeManager();
     this.settingsManager = new SettingsManager();
@@ -46,8 +50,29 @@ export class App {
       this.modDrawer.openMod(mod);
     });
     
+    this.modManager.setOnModListUpdated((mods) => {
+      this.navigation.setCachedModList(mods);
+      this.filterManager.setCachedModList(mods);
+      this.profileManager.setCachedModList(mods);
+      this.profileManager.loadProfiles();
+    });
+    
+    this.profileManager.setOnProfileModsChanged(async () => {
+      await this.modManager.updateModList();
+    });
+    
+    this.settingsManager.setOnGamePathChanged(async () => {
+      await this.gameStatus.updateStatus();
+      await this.modManager.updateModList();
+      await this.profileManager.loadProfiles();
+    });
+    
     this.navigation.setOnLoadModsData(async () => {
       await this.modManager.updateModList();
+    });
+    
+    this.navigation.setOnLoadProfilesData(async () => {
+      await this.profileManager.loadProfiles();
     });
     
     this.navigation.setOnLoadSettingsData(async () => {
@@ -62,6 +87,7 @@ export class App {
       // Load language and translations
       const langData = await invoke<LanguageResponse>('get_language');
       this.currentLanguage = langData.language;
+      document.documentElement.lang = this.currentLanguage;
       setTranslations(langData.translations);
       
       this.settingsManager.setCurrentLanguage(this.currentLanguage);
@@ -87,12 +113,14 @@ export class App {
       this.settingsManager.init();
       this.filterManager.init();
       this.modDrawer.init();
+      this.profileManager.init();
       
       // Update game status
       await this.gameStatus.updateStatus();
       
       // Load initial data
       await this.modManager.updateModList();
+      await this.profileManager.loadProfiles();
       
       // Update cached mod list in other managers
       const cachedModList = this.modManager.getCachedModList();
@@ -146,8 +174,23 @@ export class App {
     
     const playVanillaBtn = document.getElementById('play-vanilla');
     if (playVanillaBtn) {
-      playVanillaBtn.addEventListener('click', startGame); // Same for now
+      playVanillaBtn.addEventListener('click', startVanillaGame);
     }
+    
+    // Open external links using Tauri opener plugin
+    document.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]').forEach((link) => {
+      link.addEventListener('click', async (e) => {
+        const href = link.getAttribute('href');
+        if (href && /^https?:\/\//i.test(href)) {
+          e.preventDefault();
+          try {
+            await openUrl(href);
+          } catch (err) {
+            console.error('Failed to open external URL:', err);
+          }
+        }
+      });
+    });
   }
   
   private showFallbackUI() {
@@ -166,6 +209,7 @@ export class App {
       // Listen for language changes
       await listen('language-changed', (event: any) => {
         this.currentLanguage = event.payload.language;
+        document.documentElement.lang = this.currentLanguage;
         setTranslations(event.payload.translations);
         this.settingsManager.setCurrentLanguage(this.currentLanguage);
         
@@ -173,6 +217,7 @@ export class App {
         updateUITexts();
         this.modManager.updateModList();
         this.gameStatus.updateStatus();
+        this.profileManager.renderProfiles();
       });
       
       // Listen for theme changes
@@ -180,6 +225,11 @@ export class App {
         this.currentTheme = event.payload.theme;
         this.themeManager.setCurrentTheme(this.currentTheme);
         this.themeManager.applyTheme(this.currentTheme);
+      });
+      
+      // Listen for Help -> About menu click
+      await listen('show-about-dialog', () => {
+        this.navigation.navigateToSection('about');
       });
       
       console.log('Tauri event listeners set up');

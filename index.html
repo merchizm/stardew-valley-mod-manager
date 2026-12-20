@@ -114,7 +114,7 @@
             <div id="recent-changes" class="recent-list">
               <div class="empty-state">
                 <span class="empty-icon">📄</span>
-                <p>No recent changes</p>
+                <p data-i18n="dashboard.no_recent_changes">No recent changes</p>
               </div>
             </div>
           </div>
@@ -168,48 +168,17 @@
         </div>
       </section>
 
-      <!-- Profiles Section (Mockup) -->
+      <!-- Profiles Section -->
       <section id="profiles" class="content-section">
         <div class="section-header">
           <h1 class="section-title pixel-text" data-i18n="profiles.title">Profiles</h1>
-          <button class="btn btn-primary">
+          <button id="create-profile-btn" class="btn btn-primary">
             <span class="btn-icon">➕</span>
             <span data-i18n="profiles.create_new">Create New Profile</span>
           </button>
         </div>
         
-        <div class="profiles-grid">
-          <div class="profile-card active">
-            <div class="profile-header">
-              <h3 class="profile-name">Default Profile</h3>
-              <span class="profile-badge active-badge">ACTIVE</span>
-            </div>
-            <p class="profile-description">Main mod collection for farming and aesthetics</p>
-            <div class="profile-stats">
-              <span class="mod-count">24 mods</span>
-              <span class="last-used">Last used: Today</span>
-            </div>
-            <div class="profile-actions">
-              <button class="btn btn-ghost" disabled data-i18n="profiles.set_active">Set Active</button>
-              <button class="btn btn-secondary" data-i18n="profiles.duplicate">Duplicate</button>
-            </div>
-          </div>
-
-          <div class="profile-card">
-            <div class="profile-header">
-              <h3 class="profile-name">Expansion Pack</h3>
-            </div>
-            <p class="profile-description">Ridgeside Village and other content expansions</p>
-            <div class="profile-stats">
-              <span class="mod-count">18 mods</span>
-              <span class="last-used">Last used: 3 days ago</span>
-            </div>
-            <div class="profile-actions">
-              <button class="btn btn-primary" data-i18n="profiles.set_active">Set Active</button>
-              <button class="btn btn-ghost" data-i18n="profiles.duplicate">Duplicate</button>
-            </div>
-          </div>
-        </div>
+        <div id="profiles-grid" class="profiles-grid"></div>
       </section>
 
       <!-- Conflicts Section -->
@@ -244,7 +213,7 @@
               <label class="setting-label" data-i18n="game.location">Game Location</label>
               <div class="path-input-group">
                 <input type="text" id="game-path" class="path-input" readonly>
-                <button class="btn btn-secondary" id="browse-game-path">Browse</button>
+                <button class="btn btn-secondary" id="browse-game-path" data-i18n="settings.browse">Browse</button>
               </div>
             </div>
           </div>
@@ -296,7 +265,7 @@
             <div class="panel about-project-panel">
               <h2 class="panel-title" data-i18n="about.project_title">Stardew Valley Mod Manager</h2>
               <div class="about-logo">
-                <img src="src-tauri/icons/128x128.png" alt="Stardew Valley Mod Manager" class="about-icon">
+                <img src="/icon.png" alt="Stardew Valley Mod Manager" class="about-icon">
               </div>
               <p class="about-description" data-i18n="about.description">
                 A modern, pixel-art styled desktop application for managing Stardew Valley SMAPI mods. Built with Tauri for enhanced security and performance.
@@ -321,7 +290,7 @@
               <h2 class="panel-title" data-i18n="about.developer_title">Developer</h2>
               <div class="developer-info">
                 <div class="developer-avatar">
-                  <img src="src-tauri/icons/128x128.png" alt="Developer Avatar" class="developer-icon">
+                  <img src="/icon.png" alt="Developer Avatar" class="developer-icon">
                 </div>
                 <div class="developer-details">
                   <h3 class="developer-name">merchizm</h3>
@@ -426,5 +395,41 @@
         </div>
       </div>
     </aside>
+
+    <!-- Profile Create / Edit Modal -->
+    <div id="profile-modal" class="modal-overlay" role="dialog" aria-modal="true">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 id="profile-modal-title" class="modal-title" data-i18n="profiles.create_new">Create New Profile</h2>
+          <button id="close-profile-modal" class="btn btn-ghost btn-small" type="button">✕</button>
+        </div>
+        <form id="profile-form">
+          <div class="modal-body">
+            <div class="form-group">
+              <label for="profile-name-input" class="form-label" data-i18n="profiles.name_label">Profile Name</label>
+              <input id="profile-name-input" type="text" class="form-input" required maxlength="60" />
+            </div>
+            <div class="form-group">
+              <label for="profile-desc-input" class="form-label" data-i18n="profiles.description_label">Description</label>
+              <textarea id="profile-desc-input" class="form-textarea" maxlength="200"></textarea>
+            </div>
+            <div id="profile-copy-group" class="form-group">
+              <label class="form-checkbox-label">
+                <input id="profile-copy-active" type="checkbox" checked />
+                <span data-i18n="profiles.copy_current_mods">Include currently active mods</span>
+              </label>
+            </div>
+            <div id="profile-mods-group" class="form-group" style="display: none;">
+              <label class="form-label" data-i18n="profiles.select_mods">Mods in Profile</label>
+              <div id="profile-mods-checklist" class="profile-mods-checklist"></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button id="cancel-profile-modal" class="btn btn-ghost" type="button" data-i18n="profiles.cancel">Cancel</button>
+            <button id="save-profile-modal" class="btn btn-primary" type="submit" data-i18n="profiles.save">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
   </body>
 </html>

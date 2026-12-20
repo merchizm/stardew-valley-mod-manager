@@ -31,4 +31,18 @@ export interface ThemeResponse {
   theme: string;
 }
 
+export interface ModProfile {
+  id: string;
+  name: string;
+  description: string;
+  enabled_mods: string[];
+  last_used: number;
+  created_at: number;
+}
+
+export interface ProfilesData {
+  active_profile_id: string;
+  profiles: ModProfile[];
+}
+
 export type ModCategory = 'active' | 'deactivated' | 'invalid';

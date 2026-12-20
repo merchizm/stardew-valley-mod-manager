@@ -6,12 +6,13 @@ Tauri ve TypeScript ile geliştirilmiş, pixel-art stilinde modern bir Stardew V
 
 ## ✨ Özellikler
 
-- **🎮 Oyun Entegrasyonu**: Stardew Valley kurulumunu otomatik algılar
-- **📦 Mod Yönetimi**: Modları yükle, etkinleştir, devre dışı bırak ve sil
-- **🔍 SMAPI Desteği**: SMAPI'yi otomatik algılar ve uyumlu çalışır
+- **🎮 Oyun Entegrasyonu**: Steam Stardew Valley kurulumunu otomatik algılar veya manuel klasör seçimine izin verir
+- **📦 Mod Yönetimi**: Modları tara, etkinleştir, devre dışı bırak ve güvenli şekilde sil (geçici çöp klasöründen kurtarılabilir)
+- **👤 Profil & Modpack Sistemi**: Farklı mod paketleri için profiller oluştur, düzenle, kopyala ve tek tıkla geçiş yap
+- **🔍 SMAPI & Vanilla Başlatma**: Ana panelden oyunu aktif modlarla SMAPI üzerinden veya modsuz (Vanilla) başlat
 - **🎨 Çoklu Tema**: 4 pixel-art teması arasından seç (Varsayılan, Barbie, Karanlık, Minecraft)
-- **🌍 Çok Dilli**: İngilizce ve Türkçe desteği
-- **⚡ Hızlı ve Güvenli**: Performans ve güvenlik için Rust backend
+- **🌍 Çok Dilli**: Yeniden başlatma gerektirmeden anında Türkçe ve İngilizce geçişi
+- **⚡ Hızlı ve Güvenli**: Düşük kaynak kullanımı ve güvenlik için Tauri v2 ve Rust backend
 - **🖥️ Platformlar Arası**: Windows, macOS ve Linux desteği
 
 ## 🚀 Kurulum
@@ -34,9 +35,9 @@ Tauri ve TypeScript ile geliştirilmiş, pixel-art stilinde modern bir Stardew V
 
 ### İlk Başlatma
 
-1. **Oyun Algılama**: Uygulama Stardew Valley kurulumunuzu otomatik algılar
+1. **Oyun Algılama**: Uygulama Stardew Valley kurulumunuzu otomatik algılar (farklı bir dizindeyse **Ayarlar → Gözat** üzerinden elle seçip kaydedebilirsiniz)
 2. **SMAPI Kontrolü**: SMAPI'nin kurulu ve düzgün yapılandırılmış olup olmadığını kontrol eder
-3. **Mod Tarama**: Mods klasörünüzdeki mevcut modları otomatik tarar
+3. **Mod & Profil Senkronizasyonu**: `Mods/` ve `DeactivatedMods/` klasörlerindeki modları otomatik tarar ve aktif profilinizle eşler
 
 ### Mod Yönetimi
 
@@ -75,27 +76,32 @@ Tauri ve TypeScript ile geliştirilmiş, pixel-art stilinde modern bir Stardew V
 - Hızlı başlatma butonları
 
 #### 📦 Modlar
-- Kapsamlı mod yönetim arayüzü
-- Modları duruma göre filtrele: Tümü, Etkin, Devre Dışı
-- Sıralama ve arama işlevselliği
-- Toplu işlemler
+- Kapsamlı mod yönetim arayüzü (`Aktif`, `Deaktif` ve `Hatalı` mod kategorileri)
+- Modları duruma göre filtrele: Tümü, Etkin, Devre Dışı, Çakışmalı
+- Hatalara dayanıklı `manifest.json` okuyucu (BOM, yorum satırları ve fazladan virgülleri otomatik onarır)
+
+#### 👤 Profiller
+- Farklı modpack kurguları için birden fazla profil oluşturun (ör. *Co-op*, *Genişleme Paketi*, *Estetik*)
+- **Aktif Yap**: Seçilen profilin modlarını otomatik olarak `Mods/` klasörüne taşır, diğer modları `DeactivatedMods/` klasörüne kaldırır
+- **Düzenle, Kopyala & Sil**: Profil adını, açıklamasını ve profile dahil olan modları düzenleyin veya mevcut bir profili çoğaltın
+- Kalıcı profil kaydı ve **Modlar** sekmesindeki değişikliklerle otomatik senkronizasyon
 
 #### ⚠️ Çakışmalar
-- Mod çakışmalarını ve uyumluluk sorunlarını algıla
-- Çözüm önerileri
-- Yükleme sırası yönetimi
+- Çakışma genel görünümü *(otomatik çakışma tespiti geliştirme aşamasındadır)*
 
 #### ⚙️ Ayarlar
-- Dili değiştir (İngilizce/Türkçe)
-- Tema değiştir
-- Oyun yollarını yapılandır
-- **Profil yönetimi** (🚧 Geliştirme Aşamasında)
+- Dili anında değiştir (Türkçe/İngilizce)
+- 4 farklı pixel-art teması arasında geçiş yap
+- Özel oyun kurulum dizinini seç ve kaydet (**Gözat**)
+
+#### ℹ️ Hakkında
+- Proje özeti, teknoloji yığını, geliştirici bilgileri ve lisans detayları
 
 ### Oyun Başlatma
 
-- **Modlarla Oyna**: Tüm etkin modlarla oyunu SMAPI üzerinden başlatır
-- **Vanilla Oyna**: Modsuz temel oyunu başlatır
-- **Klasörleri Aç**: Mods ve oyun dizinlerine hızlı erişim
+- **Oyunu Başlat**: Aktif profilinizdeki modlarla oyunu SMAPI üzerinden başlatır
+- **Vanilla Başlat**: Modlar ve SMAPI olmadan doğrudan temel oyunu başlatır
+- **Mod Klasörünü Aç**: `Mods` dizinine hızlı erişim sağlar
 
 ## 🎨 Temalar
 
@@ -119,39 +125,39 @@ Dil Ayarlar'dan değiştirilebilir. Arayüz yeniden başlatma olmadan anında g�
 
 ```bash
 # Gereksinimler
-# - Node.js 16+
-# - Rust
-# - Tauri CLI
+# - Node.js 18+
+# - Rust (stable araç zinciri)
+# - Platform C++ derleme araçları (ör. Windows için MSVC Build Tools)
 
 # Depoyu klonla
-git clone https://github.com/kullanici-adiniz/stardew-valley-mod-manager
+git clone https://github.com/merchizm/stardew-valley-mod-manager
 cd stardew-valley-mod-manager
 
 # Bağımlılıkları yükle
 npm install
 
 # Geliştirme modu
-npm run tauri dev
+npm run tauri:dev
 
 # Üretim için derle
-npm run tauri build
+npm run tauri:build
 ```
 
 ### Teknoloji Yığını
 
 - **Frontend**: TypeScript, Vite, HTML5, CSS3
-- **Backend**: Rust, Tauri
-- **UI**: Özel pixel-art CSS framework
+- **Backend**: Rust, Tauri v2
+- **UI**: Özel pixel-art CSS tema sistemi
 - **İkonlar**: Özel pixel-art ikon seti
 
 ## 🚧 Bilinen Sorunlar ve Yol Haritası
 
 ### Geliştirme Aşamasında
-- **👤 Profil Sistemi**: Farklı mod yapılandırmalarını kaydet ve değiştir
+- **⚠️ Çakışma Tespiti**: Otomatik mod uyumluluk ve dosya çakışması analizi
 
-
-### Belki Gelecekte
-- **🔄 Otomatik Güncellemeler**: Nexus Mods'dan otomatik mod güncellemeleri
+### Gelecek Planları
+- **📤 Profil İçe / Dışa Aktarma**: Arkadaşlarla modpack profil listesi (`.json`) paylaşımı
+- **🔄 Otomatik Güncellemeler**: Nexus Mods üzerinden otomatik mod güncelleme kontrolü
 - **🔗 Mod Mağazası Entegrasyonu**: Uygulamadan doğrudan modlara göz at ve yükle
 
 ## 📋 Sistem Gereksinimleri

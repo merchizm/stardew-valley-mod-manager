@@ -4,6 +4,7 @@ export class NavigationManager {
   private currentSection = 'dashboard';
   private cachedModList: ModList | null = null;
   private onLoadModsData?: () => Promise<void>;
+  private onLoadProfilesData?: () => Promise<void>;
   private onLoadSettingsData?: () => Promise<void>;
   
   constructor(cachedModList: ModList | null = null) {
@@ -12,10 +13,17 @@ export class NavigationManager {
   
   setCachedModList(modList: ModList | null) {
     this.cachedModList = modList;
+    if (this.currentSection === 'dashboard') {
+      this.loadDashboardData();
+    }
   }
   
   setOnLoadModsData(callback: () => Promise<void>) {
     this.onLoadModsData = callback;
+  }
+  
+  setOnLoadProfilesData(callback: () => Promise<void>) {
+    this.onLoadProfilesData = callback;
   }
   
   setOnLoadSettingsData(callback: () => Promise<void>) {
@@ -65,6 +73,9 @@ export class NavigationManager {
       case 'mods':
         await this.loadModsData();
         break;
+      case 'profiles':
+        await this.loadProfilesData();
+        break;
       case 'conflicts':
         await this.loadConflictsData();
         break;
@@ -95,6 +106,14 @@ export class NavigationManager {
       await this.onLoadModsData();
     } else {
       console.log('Loading mods data...');
+    }
+  }
+  
+  private async loadProfilesData() {
+    if (this.onLoadProfilesData) {
+      await this.onLoadProfilesData();
+    } else {
+      console.log('Loading profiles data...');
     }
   }
   

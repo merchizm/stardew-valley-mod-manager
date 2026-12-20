@@ -17,16 +17,9 @@ export class ThemeManager {
   
   async switchTheme(theme: string) {
     try {
-      await invoke('set_theme', { theme });
+      await invoke('change_theme', { theme });
       this.applyTheme(theme);
       this.currentTheme = theme;
-      
-      // Update active theme button
-      document.querySelectorAll('.theme-option').forEach(btn => {
-        btn.classList.remove('active');
-      });
-      document.querySelector(`[data-theme="${theme}"]`)?.classList.add('active');
-      
     } catch (error) {
       console.error('Error switching theme:', error);
     }
@@ -35,6 +28,12 @@ export class ThemeManager {
   applyTheme(theme: string) {
     // Set data attribute for theme
     document.body.setAttribute('data-theme', theme);
+    
+    // Update active theme button in Settings
+    document.querySelectorAll('.theme-option').forEach(btn => {
+      btn.classList.remove('active');
+    });
+    document.querySelector(`.theme-option[data-theme="${theme}"]`)?.classList.add('active');
     
     // Load theme CSS
     const existingThemeLink = document.getElementById('theme-css') as HTMLLinkElement;
